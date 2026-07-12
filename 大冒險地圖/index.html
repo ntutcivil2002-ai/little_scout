@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>童軍大冒險地圖：時空探險傳</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700;900&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f1423;
+            --primary: #6c5ce7;
+            --accent-gold: #ffd700;
+            --hp-green: #00b894;
+            --hp-red: #ff7675;
+            --damage-red: #d63031;
+            --text-light: #dfe6e9;
+            --font-main: 'Noto Sans TC', sans-serif;
+            --font-rpg: 'DotGothic16', 'Noto Sans TC', sans-serif;
+            --font-num: 'Outfit', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ================= 1. 開場封面 (cover.png 全螢幕) ================= */
+        #cover-screen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: 1000;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: opacity 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        #cover-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #cover-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .cover-hint {
+            position: absolute;
+            bottom: 35px;
+            background: rgba(0, 0, 0, 0.65);
+            border: 2px solid var(--accent-gold);
+            color: #fff;
+            padding: 10px 28px;
+            border-radius: 30px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+            animation: pulse-cover-text 1.5s infinite alternate;
+        }
+
+        @keyframes pulse-cover-text {
+            0% { transform: scale(1); opacity: 0.85; }
+            100% { transform: scale(1.06); opacity: 1; border-color: #fff; }
+        }
+
+        /* ================= 2. 大地圖外框 (16:9 等比完美適應視窗) ================= */
+        #map-viewport {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #080b13;
+        }
+
+        #map-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 100vw;
+            max-height: 100vh;
+            aspect-ratio: 16 / 9;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
+            overflow: hidden;
+        }
+
+        #map-bg-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* ================= 3. 右上角資訊區 (唯一顯示持有數與清除按鈕的地方) ================= */
+        #top-right-hud {
+            position: absolute;
+            top: 22px;
+            right: 28px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: rgba(15, 20, 35, 0.88);
+            border: 2px solid #d4af37;
+            padding: 10px 24px;
+            border-radius: 40px;
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+        }
+
+        .hud-owned {
+            font-family: var(--font-main);
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hud-owned-num {
+            font-family: var(--font-num);
+            font-size: 1.35rem;
+            color: var(--accent-gold);
+            font-weight: 900;
+        }
+
+        .btn-clear-hud {
+            background: #28304a;
+            border: 2px solid #e74c3c;
+            color: #ff9f9f;
+            font-size: 0.95rem;
+            font-weight: 800;
+            padding: 6px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .btn-clear-hud:hover {
+            background: #e74c3c;
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.5);
+        }
+
+        /* ================= 4. 透明熱區與印章標記 ================= */
+        .hotspot {
+            position: absolute;
+            z-index: 50;
+            cursor: pointer;
+            border-radius: 14px;
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            /* 平常完全透明，只捕捉 hover/click */
+            background: transparent;
+        }
+
+        .hotspot:hover {
+            /* hover 時整個區域微微亮起（淡色光暈） */
+            background: rgba(255, 255, 255, 0.18);
+            box-shadow: 0 0 25px rgba(255, 255, 255, 0.6), inset 0 0 15px rgba(255, 255, 255, 0.4);
+            transform: scale(1.03);
+        }
+
+        /* 精準對應 map-bg.png 4 個名牌的座標 */
+        #hotspot-dynasty {
+            top: 32.5%;
+            left: 18.5%;
+            width: 20%;
+            height: 11%;
+        }
+
+        #hotspot-idiom {
+            top: 35%;
+            left: 65%;
+            width: 20%;
+            height: 11%;
+        }
+
+        #hotspot-warrior {
+            top: 83.5%;
+            left: 14%;
+            width: 20%;
+            height: 11%;
+        }
+
+        #hotspot-gate {
+            top: 58.5%;
+            left: 40.5%;
+            width: 21%;
+            height: 17.5%;
+        }
+
+        /* 綠色 ✓ 印章圖示 (不蓋住名牌字，疊在右上角/邊緣) */
+        .stamp-badge {
+            position: absolute;
+            top: -16px;
+            right: -14px;
+            background: var(--hp-green);
+            color: #fff;
+            border: 3px solid #fff;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: 900;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+            z-index: 60;
+            pointer-events: none;
+            animation: stamp-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes stamp-pop {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        .hotspot.completed .stamp-badge {
+            display: flex;
+        }
+
+        /* ================= 5. 通關大門 Modal 彈窗 ================= */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(8, 10, 18, 0.9);
+            backdrop-filter: blur(12px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 500;
+            padding: 20px;
+        }
+        .modal-overlay.active {
+            display: flex;
+            animation: modal-in 0.25s ease-out;
+        }
+
+        @keyframes modal-in {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .gate-modal-box {
+            background: #151a2d;
+            border: 4px solid #54649c;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 780px;
+            padding: 28px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.95), 0 0 40px rgba(108, 92, 231, 0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #343f66;
+            padding-bottom: 14px;
+        }
+
+        .modal-title {
+            font-family: var(--font-rpg);
+            font-size: 1.8rem;
+            color: var(--accent-gold);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-close {
+            background: #343f66;
+            border: none;
+            color: #fff;
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 900;
+            font-size: 1.3rem;
+            transition: all 0.2s;
+        }
+        .btn-close:hover {
+            background: #ff7675;
+            transform: rotate(90deg);
+        }
+
+        /* 上半：3 個橫排凹槽 */
+        .slots-container {
+            background: #1c223a;
+            border: 2px dashed #485685;
+            border-radius: 18px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .slots-header {
+            font-size: 1.05rem;
+            color: #a4b4db;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .slots-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 650px) {
+            .slots-row { grid-template-columns: 1fr; }
+            #top-right-hud { top: 12px; right: 12px; padding: 8px 14px; }
+        }
+
+        .badge-slot {
+            background: rgba(12, 16, 29, 0.9);
+            border: 3px dashed #485685;
+            border-radius: 16px;
+            min-height: 140px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.25s ease;
+            position: relative;
+        }
+
+        .badge-slot.drag-over {
+            border-color: var(--accent-gold);
+            background: rgba(255, 215, 0, 0.15);
+            transform: scale(1.05);
+        }
+
+        .badge-slot.slot-filled {
+            border: 3px solid var(--hp-green);
+            background: rgba(0, 184, 148, 0.2);
+            box-shadow: 0 0 20px rgba(0, 184, 148, 0.4);
+        }
+
+        .badge-slot.slot-error {
+            border-color: var(--damage-red);
+            background: rgba(214, 48, 49, 0.25);
+            animation: slot-shake 0.35s ease-in-out;
+        }
+
+        @keyframes slot-shake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-10px, 0); }
+            40% { transform: translate(10px, 0); }
+            60% { transform: translate(-8px, 0); }
+            80% { transform: translate(8px, 0); }
+        }
+
+        .slot-label {
+            font-family: var(--font-rpg);
+            font-size: 1.1rem;
+            color: #8c9dc9;
+            font-weight: 800;
+            pointer-events: none;
+        }
+
+        .slot-filled .slot-label {
+            color: var(--hp-green);
+        }
+
+        /* 下半：憑證背包 (拖曳物件) */
+        .badge-item {
+            background: linear-gradient(135deg, #2d3454, #445180);
+            border: 2px solid var(--accent-gold);
+            border-radius: 14px;
+            padding: 12px 16px;
+            color: #fff;
+            font-weight: 800;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: grab;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.6);
+            transition: transform 0.2s, box-shadow 0.2s;
+            touch-action: none; /* 平板與手機 touch 必須 */
+        }
+
+        .badge-item:hover {
+            transform: scale(1.06);
+            box-shadow: 0 8px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .badge-item:active {
+            cursor: grabbing;
+        }
+
+        .badge-item.placed {
+            background: linear-gradient(135deg, #00b894, #0984e3);
+            border-color: #fff;
+            cursor: default;
+            box-shadow: 0 0 15px rgba(0, 184, 148, 0.6);
+            pointer-events: none;
+        }
+
+        .backpack-container {
+            background: #171c2f;
+            border: 2px solid #343f66;
+            border-radius: 18px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .backpack-title {
+            font-size: 1.05rem;
+            color: var(--accent-gold);
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .backpack-pool {
+            min-height: 90px;
+            background: #121626;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            justify-content: center;
+            border: 1px inset rgba(255,255,255,0.05);
+        }
+
+        .empty-backpack-msg {
+            color: #7281a8;
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        #touch-drag-clone {
+            position: fixed;
+            pointer-events: none;
+            z-index: 2000;
+            display: none;
+            opacity: 0.95;
+            transform: scale(1.1);
+        }
+
+        /* ================= 6. 通關勝利畫面 ================= */
+        #screen-victory {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px;
+            gap: 24px;
+            background: radial-gradient(circle at center, rgba(255, 215, 0, 0.22) 0%, rgba(12, 16, 29, 0.96) 70%);
+            border: 4px solid var(--accent-gold);
+            border-radius: 24px;
+            box-shadow: 0 0 60px rgba(255, 215, 0, 0.5);
+            position: fixed;
+            z-index: 800;
+            width: 90%;
+            max-width: 680px;
+            animation: victory-appear 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes victory-appear {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .victory-title {
+            font-family: var(--font-rpg);
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: var(--accent-gold);
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.6), 0 4px 0 #a36600;
+        }
+
+        .duration-card {
+            background: rgba(0, 0, 0, 0.65);
+            border: 2px solid #54649c;
+            border-radius: 16px;
+            padding: 20px 35px;
+            font-size: 1.3rem;
+            color: #fff;
+            font-weight: 800;
+        }
+        .duration-time {
+            font-family: var(--font-num);
+            color: var(--hp-green);
+            font-size: 1.8rem;
+            margin-left: 10px;
+        }
+
+        .btn-restart-adventure {
+            background: linear-gradient(135deg, #6c5ce7, #00cec9);
+            border: 3px solid #fff;
+            color: #fff;
+            font-family: var(--font-rpg);
+            font-size: 1.5rem;
+            font-weight: 900;
+            padding: 16px 45px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #3b2e7e, 0 15px 35px rgba(108, 92, 231, 0.6);
+            transition: all 0.2s;
+        }
+        .btn-restart-adventure:hover {
+            transform: translateY(-4px) scale(1.04);
+            box-shadow: 0 12px 0 #3b2e7e, 0 20px 45px rgba(108, 92, 231, 0.8);
+        }
+
+        /* 系統 Toast 提示 */
+        #toast-box {
+            position: fixed;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-70px);
+            background: rgba(22, 28, 46, 0.98);
+            border: 2px solid var(--accent-gold);
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 1.05rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+        }
+        #toast-box.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 系統 Toast -->
+    <div id="toast-box"><span id="toast-icon">✨</span><span id="toast-msg"></span></div>
+
+    <!-- 觸控專用浮動分身 -->
+    <div id="touch-drag-clone" class="badge-item"></div>
+
+    <!-- ================= 1. 開場封面畫面 (cover.png) ================= -->
+    <div id="cover-screen" onclick="hideCoverScreen()">
+        <img id="cover-img" src="cover.png" onerror="this.onerror=null; this.src='封面.png';" alt="開場封面">
+        <div class="cover-hint">點擊畫面任意處進入冒險世界 ➔</div>
+    </div>
+
+    <!-- ================= 2. 大地圖外框 (map-bg.png) ================= -->
+    <div id="map-viewport">
+        <div id="map-wrapper">
+            <img id="map-bg-img" src="map-bg.png" onerror="this.onerror=null; this.src='童軍大冒險地圖.png';" alt="大冒險地圖">
+
+            <!-- 唯一一處：右上角資訊與清除進度 HUD -->
+            <div id="top-right-hud">
+                <div class="hud-owned">
+                    <span>🏷️ 持有</span>
+                    <span class="hud-owned-num" id="owned-count-text">0 / 3</span>
+                </div>
+                <button class="btn-clear-hud" onclick="clearProgress()">
+                    <span>🔄</span> 清除進度
+                </button>
+            </div>
+
+            <!-- 透明可點熱區 1：朝代配對 (往 ../示範1_朝代配對/index.html) -->
+            <div class="hotspot" id="hotspot-dynasty" onclick="location.href='../示範1_朝代配對/index.html'" title="點擊挑戰：朝代配對">
+                <div class="stamp-badge">✓</div>
+            </div>
+
+            <!-- 透明可點熱區 2：成語填字 (往 ../示範2_成語填字/index.html) -->
+            <div class="hotspot" id="hotspot-idiom" onclick="location.href='../示範2_成語填字/index.html'" title="點擊挑戰：成語填字">
+                <div class="stamp-badge">✓</div>
+            </div>
+
+            <!-- 透明可點熱區 3：打怪 RPG (往 ../示範3_打怪RPG/index.html) -->
+            <div class="hotspot" id="hotspot-warrior" onclick="location.href='../示範3_打怪RPG/index.html'" title="點擊挑戰：打怪 RPG">
+                <div class="stamp-badge">✓</div>
+            </div>
+
+            <!-- 透明可點熱區 4：中央大門 (開啟通關大門 Modal) -->
+            <div class="hotspot" id="hotspot-gate" onclick="openGateModal()" title="點擊開啟：通關大門封印陣"></div>
+        </div>
+    </div>
+
+    <!-- ================= 3. 通關大門 Modal 彈窗 ================= -->
+    <div id="gate-modal" class="modal-overlay">
+        <div class="gate-modal-box">
+            <div class="modal-header">
+                <div class="modal-title"><span>🏛️</span> 通關大門封印陣</div>
+                <button class="btn-close" onclick="closeGateModal()">✕</button>
+            </div>
+            <p style="font-size: 0.95rem; color: #a4b4db;">
+                💡 請用滑鼠或平板手指將下方背包的「憑證」拖曳到上方對應的「凹槽」中（點擊憑證也可快速嵌入！）：
+            </p>
+
+            <!-- 上半：3 個凹槽 -->
+            <div class="slots-container">
+                <div class="slots-header">── 三 大 封 印 凹 槽 ──</div>
+                <div class="slots-row">
+                    <div class="badge-slot" id="slot-dynasty" data-target="dynasty">
+                        <span style="font-size: 2.2rem; opacity: 0.4;">🎴</span>
+                        <span class="slot-label">朝代之印凹槽</span>
+                    </div>
+                    <div class="badge-slot" id="slot-idiom" data-target="idiom">
+                        <span style="font-size: 2.2rem; opacity: 0.4;">📝</span>
+                        <span class="slot-label">成語之印凹槽</span>
+                    </div>
+                    <div class="badge-slot" id="slot-warrior" data-target="warrior">
+                        <span style="font-size: 2.2rem; opacity: 0.4;">⚔️</span>
+                        <span class="slot-label">勇者之印凹槽</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 下半：背包憑證池 -->
+            <div class="backpack-container">
+                <div class="backpack-title"><span>🎒</span> 冒險背包（目前持有的憑證）：</div>
+                <div class="backpack-pool" id="backpack-pool"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 4. 通關勝利畫面 ================= -->
+    <div id="screen-victory">
+        <div style="font-size: 5.5rem; animation: pulse-gate 2s infinite;">👑🎉</div>
+        <h1 class="victory-title">🏆 冒險完成！</h1>
+        <p style="font-size: 1.2rem; color: #d1dcf8; max-width: 580px; line-height: 1.6;">
+            太神啦！你成功解開了三道封印大門，完成了童軍大冒險地圖的全部挑戰！
+        </p>
+        <div class="duration-card">
+            <span>總冒險時長：</span>
+            <span class="duration-time" id="adventure-duration-text">00 分 00 秒</span>
+        </div>
+        <button class="btn-restart-adventure" onclick="restartEntireAdventure()">
+            🔄 再次展開新冒險
+        </button>
+    </div>
+
+    <!-- ================= JavaScript 核心邏輯 ================= -->
+    <script>
+        // --- 音效合成器 ---
+        class SoundManager {
+            constructor() { this.ctx = null; }
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+            }
+            playTone(freq, type, dur, start = 0, vol = 0.2) {
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime + start);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime + start);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + start + dur);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(this.ctx.currentTime + start);
+                osc.stop(this.ctx.currentTime + start + dur);
+            }
+            click() { this.playTone(600, 'sine', 0.08); }
+            success() {
+                this.playTone(523.25, 'triangle', 0.12, 0);
+                this.playTone(659.25, 'triangle', 0.12, 0.1);
+                this.playTone(783.99, 'triangle', 0.3, 0.2);
+            }
+            error() {
+                this.playTone(180, 'sawtooth', 0.18, 0);
+                this.playTone(140, 'sawtooth', 0.25, 0.15);
+            }
+            winGate() {
+                const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+                notes.forEach((f, i) => this.playTone(f, 'triangle', 0.4, i * 0.1, 0.25));
+            }
+        }
+        const sound = new SoundManager();
+
+        const slottedStatus = { dynasty: false, idiom: false, warrior: false };
+
+        // --- 頁面初始化 ---
+        window.addEventListener('DOMContentLoaded', () => {
+            // 檢查冒險開始時間
+            if (!localStorage.getItem('adventure_start')) {
+                localStorage.setItem('adventure_start', String(Date.now()));
+            }
+
+            // 檢查開場封面是否顯示 (用 sessionStorage 記錄，從關卡回歸時不再顯示)
+            if (sessionStorage.getItem('cover_shown') === 'true') {
+                const cover = document.getElementById('cover-screen');
+                cover.style.display = 'none';
+            }
+
+            updateMapUI();
+            initDragAndDropEvents();
+        });
+
+        function hideCoverScreen() {
+            sound.click();
+            const cover = document.getElementById('cover-screen');
+            cover.classList.add('fade-out');
+            sessionStorage.setItem('cover_shown', 'true');
+            setTimeout(() => { cover.style.display = 'none'; }, 600);
+        }
+
+        // 更新右上角 HUD 與熱區綠色 ✓ 印章
+        function updateMapUI() {
+            const hasDynasty = localStorage.getItem('cert_dynasty') === 'true';
+            const hasIdiom = localStorage.getItem('cert_idiom') === 'true';
+            const hasWarrior = localStorage.getItem('cert_warrior') === 'true';
+
+            if (hasDynasty) document.getElementById('hotspot-dynasty').classList.add('completed');
+            else document.getElementById('hotspot-dynasty').classList.remove('completed');
+
+            if (hasIdiom) document.getElementById('hotspot-idiom').classList.add('completed');
+            else document.getElementById('hotspot-idiom').classList.remove('completed');
+
+            if (hasWarrior) document.getElementById('hotspot-warrior').classList.add('completed');
+            else document.getElementById('hotspot-warrior').classList.remove('completed');
+
+            let count = 0;
+            if (hasDynasty) count++;
+            if (hasIdiom) count++;
+            if (hasWarrior) count++;
+
+            document.getElementById('owned-count-text').textContent = `${count} / 3`;
+        }
+
+        // --- 開啟與關閉大門 Modal ---
+        function openGateModal() {
+            sound.click();
+            renderBackpackItems();
+            document.getElementById('gate-modal').classList.add('active');
+        }
+
+        function closeGateModal() {
+            sound.click();
+            document.getElementById('gate-modal').classList.remove('active');
+        }
+
+        function renderBackpackItems() {
+            const pool = document.getElementById('backpack-pool');
+            pool.innerHTML = '';
+
+            const badges = [
+                { id: 'dynasty', name: '朝代之印', icon: '🎴', has: localStorage.getItem('cert_dynasty') === 'true' },
+                { id: 'idiom', name: '成語之印', icon: '📝', has: localStorage.getItem('cert_idiom') === 'true' },
+                { id: 'warrior', name: '勇者之印', icon: '⚔️', has: localStorage.getItem('cert_warrior') === 'true' }
+            ];
+
+            let hasAnyUnslotted = false;
+
+            badges.forEach(b => {
+                if (b.has && !slottedStatus[b.id]) {
+                    hasAnyUnslotted = true;
+                    const el = document.createElement('div');
+                    el.className = 'badge-item';
+                    el.setAttribute('draggable', 'true');
+                    el.setAttribute('data-type', b.id);
+                    el.innerHTML = `<span>${b.icon}</span><span>${b.name}</span>`;
+
+                    el.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', b.id);
+                    });
+
+                    bindTouchDrag(el, b.id);
+                    el.addEventListener('click', () => tryPlaceToSlot(b.id));
+
+                    pool.appendChild(el);
+                }
+            });
+
+            if (!hasAnyUnslotted) {
+                const totalHas = badges.filter(x => x.has).length;
+                const pEl = document.createElement('div');
+                pEl.className = 'empty-backpack-msg';
+                if (totalHas === 0) {
+                    pEl.textContent = '🎒 背包裡目前沒有憑證，請點擊地圖上的 3 個關卡名牌進入遊戲挑戰！';
+                } else {
+                    pEl.textContent = '✨ 背包裡持有的憑證都已嵌入上方對應的凹槽中！';
+                }
+                pool.appendChild(pEl);
+            }
+        }
+
+        // --- 拖曳與嵌入判定系統 (桌機 + 平板觸控) ---
+        function initDragAndDropEvents() {
+            const slots = document.querySelectorAll('.badge-slot');
+            slots.forEach(slot => {
+                slot.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    slot.classList.add('drag-over');
+                });
+
+                slot.addEventListener('dragleave', () => {
+                    slot.classList.remove('drag-over');
+                });
+
+                slot.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    slot.classList.remove('drag-over');
+                    const badgeType = e.dataTransfer.getData('text/plain');
+                    const targetType = slot.getAttribute('data-target');
+                    handleBadgeDrop(badgeType, targetType, slot);
+                });
+            });
+        }
+
+        function bindTouchDrag(badgeEl, badgeType) {
+            const clone = document.getElementById('touch-drag-clone');
+
+            badgeEl.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                clone.innerHTML = badgeEl.innerHTML;
+                clone.style.display = 'flex';
+                clone.style.left = (touch.clientX - 60) + 'px';
+                clone.style.top = (touch.clientY - 30) + 'px';
+            }, { passive: false });
+
+            badgeEl.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                clone.style.left = (touch.clientX - 60) + 'px';
+                clone.style.top = (touch.clientY - 30) + 'px';
+            }, { passive: false });
+
+            badgeEl.addEventListener('touchend', (e) => {
+                clone.style.display = 'none';
+                const touch = e.changedTouches[0];
+                const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+                if (dropTarget) {
+                    const slot = dropTarget.closest('.badge-slot');
+                    if (slot) {
+                        const targetType = slot.getAttribute('data-target');
+                        handleBadgeDrop(badgeType, targetType, slot);
+                        return;
+                    }
+                }
+            });
+        }
+
+        function tryPlaceToSlot(badgeType) {
+            const slot = document.getElementById('slot-' + badgeType);
+            if (slot && !slottedStatus[badgeType]) {
+                handleBadgeDrop(badgeType, badgeType, slot);
+            }
+        }
+
+        function handleBadgeDrop(badgeType, targetType, slotEl) {
+            if (slottedStatus[targetType]) {
+                showToast('⚠️ 這個凹槽已經嵌入憑證囉！');
+                return;
+            }
+
+            if (badgeType === targetType) {
+                sound.success();
+                slottedStatus[badgeType] = true;
+                slotEl.classList.add('slot-filled');
+
+                let icon = '🎴', name = '朝代之印';
+                if (badgeType === 'idiom') { icon = '📝'; name = '成語之印'; }
+                if (badgeType === 'warrior') { icon = '⚔️'; name = '勇者之印'; }
+
+                slotEl.innerHTML = `
+                    <div class="badge-item placed" style="margin: 0;">
+                        <span>${icon}</span><span>${name}</span>
+                    </div>
+                    <span class="slot-label">✓ 嵌入完成</span>
+                `;
+
+                showToast(`✨ 成功將「${name}」嵌入對應凹槽！`);
+                renderBackpackItems();
+
+                if (slottedStatus.dynasty && slottedStatus.idiom && slottedStatus.warrior) {
+                    setTimeout(() => {
+                        sound.winGate();
+                        closeGateModal();
+                        showVictoryScreen();
+                    }, 800);
+                }
+
+            } else {
+                sound.error();
+                slotEl.classList.add('slot-error');
+                showToast('❌ 憑證與凹槽不匹配，已彈回背包！');
+                setTimeout(() => slotEl.classList.remove('slot-error'), 400);
+            }
+        }
+
+        function showVictoryScreen() {
+            const vScreen = document.getElementById('screen-victory');
+            vScreen.style.display = 'flex';
+
+            const startTimeStr = localStorage.getItem('adventure_start');
+            let durationSeconds = 0;
+            if (startTimeStr) {
+                const startMs = parseInt(startTimeStr, 10);
+                durationSeconds = Math.floor((Date.now() - startMs) / 1000);
+            }
+
+            const mins = Math.floor(durationSeconds / 60);
+            const secs = durationSeconds % 60;
+            const formatted = `${String(mins).padStart(2, '0')} 分 ${String(secs).padStart(2, '0')} 秒`;
+            
+            document.getElementById('adventure-duration-text').textContent = formatted;
+        }
+
+        // --- 清除進度與重新開始 (同時清 localStorage + sessionStorage) ---
+        function clearProgress() {
+            if (!confirm('❓ 確定要清除「大冒險地圖」與所有關卡的通關憑證進度嗎？\n清除後將重新計算時間，下次重整會再次看到開場封面！')) {
+                return;
+            }
+            localStorage.removeItem('cert_dynasty');
+            localStorage.removeItem('cert_idiom');
+            localStorage.removeItem('cert_warrior');
+            localStorage.setItem('adventure_start', String(Date.now()));
+            sessionStorage.removeItem('cover_shown');
+
+            slottedStatus.dynasty = false;
+            slottedStatus.idiom = false;
+            slottedStatus.warrior = false;
+
+            resetSlotsUI();
+            updateMapUI();
+            sound.click();
+            showToast('🔄 已清除所有憑證進度與時間！');
+        }
+
+        function restartEntireAdventure() {
+            sound.click();
+            localStorage.removeItem('cert_dynasty');
+            localStorage.removeItem('cert_idiom');
+            localStorage.removeItem('cert_warrior');
+            localStorage.setItem('adventure_start', String(Date.now()));
+            sessionStorage.removeItem('cover_shown'); // 讓下次重玩顯示封面
+
+            slottedStatus.dynasty = false;
+            slottedStatus.idiom = false;
+            slottedStatus.warrior = false;
+
+            resetSlotsUI();
+            updateMapUI();
+
+            document.getElementById('screen-victory').style.display = 'none';
+            showToast('🚀 進度與計時已重置！');
+            // 重新刷新顯示封面
+            location.reload();
+        }
+
+        function resetSlotsUI() {
+            document.getElementById('slot-dynasty').className = 'badge-slot';
+            document.getElementById('slot-dynasty').innerHTML = `<span style="font-size: 2.2rem; opacity: 0.4;">🎴</span><span class="slot-label">朝代之印凹槽</span>`;
+
+            document.getElementById('slot-idiom').className = 'badge-slot';
+            document.getElementById('slot-idiom').innerHTML = `<span style="font-size: 2.2rem; opacity: 0.4;">📝</span><span class="slot-label">成語之印凹槽</span>`;
+
+            document.getElementById('slot-warrior').className = 'badge-slot';
+            document.getElementById('slot-warrior').innerHTML = `<span style="font-size: 2.2rem; opacity: 0.4;">⚔️</span><span class="slot-label">勇者之印凹槽</span>`;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-box');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>

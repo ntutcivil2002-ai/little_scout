@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📜 中國歷史朝代配對大考驗 | 國中歷史小遊戲</title>
+  <!-- 引入 Google Fonts: Noto Serif TC (思源宋體 - 古典襯線字體) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #131822; /* 墨青深色底 */
+      --bg-panel: #1e2532; /* 右欄深色背景 */
+      --color-gold: #d4af37; /* 鎏金邊框與字體 */
+      --color-gold-light: #f4d06f; /* 明亮金色 */
+      --color-red: #c83737; /* 硃砂紅邊框點綴 */
+      --color-red-light: #e63946; /* 錯誤警示紅 */
+      --color-green: #2d6a4f; /* 正確翡翠綠 */
+      --color-green-light: #52b788;
+      --paper-bg: #f7f2e7; /* 宣紙米黃底 */
+      --paper-border: #8c7355;
+      --font-serif: 'Noto Serif TC', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(212, 175, 55, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(200, 55, 55, 0.08) 0%, transparent 45%);
+      color: #fdfaf6;
+      font-family: var(--font-serif);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* 頂部導航與標題狀態列 */
+    .game-header {
+      background: linear-gradient(180deg, #181d2a 0%, rgba(19, 24, 34, 0.9) 100%);
+      border-bottom: 2px solid var(--color-gold);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .title-icon {
+      font-size: 2.2rem;
+      filter: drop-shadow(0 2px 4px rgba(212, 175, 55, 0.5));
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 2px;
+    }
+
+    .status-area {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .counter-badge {
+      background: rgba(212, 175, 55, 0.15);
+      border: 1.5px solid var(--color-gold);
+      padding: 0.5rem 1.2rem;
+      border-radius: 30px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--color-gold-light);
+      box-shadow: inset 0 0 10px rgba(212, 175, 55, 0.2);
+    }
+
+    .counter-value {
+      font-size: 1.3rem;
+      color: #fff;
+      margin-left: 0.3rem;
+    }
+
+    .restart-btn {
+      background: linear-gradient(135deg, var(--color-red), #8b1e1e);
+      color: #fff;
+      border: 1.5px solid #ff7b7b;
+      padding: 0.55rem 1.4rem;
+      border-radius: 8px;
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(200, 55, 55, 0.4);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .restart-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(200, 55, 55, 0.6);
+    }
+
+    .restart-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* 提示訊息橫幅（適用於平板點擊模式與教學） */
+    .hint-banner {
+      background: rgba(212, 175, 55, 0.12);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+      padding: 0.6rem 2rem;
+      text-align: center;
+      font-size: 0.95rem;
+      color: #e2d1a3;
+      letter-spacing: 1px;
+    }
+
+    /* 主遊戲分欄布局 */
+    .game-container {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 2rem;
+      padding: 2rem;
+      max-width: 1500px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* 左欄：6 個朝代「卡格」 */
+    .dynasties-column {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      align-content: start;
+    }
+
+    .dynasty-card {
+      background: var(--paper-bg);
+      border: 3px solid var(--color-gold);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 
+        0 8px 25px rgba(0, 0, 0, 0.6),
+        inset 0 0 30px rgba(140, 115, 85, 0.2);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+    }
+
+    .dynasty-card.drag-over {
+      border-color: var(--color-red);
+      box-shadow: 0 0 25px rgba(200, 55, 55, 0.8), inset 0 0 20px rgba(200, 55, 55, 0.2);
+      transform: scale(1.02);
+    }
+
+    .dynasty-card.drop-error {
+      animation: redFlash 0.35s ease;
+    }
+
+    /* 朝代名稱牌匾 (上方) */
+    .dynasty-header {
+      background: linear-gradient(180deg, #2c1a12 0%, #1a0f0a 100%);
+      color: var(--color-gold-light);
+      border-bottom: 2.5px solid var(--color-gold);
+      padding: 0.8rem;
+      text-align: center;
+      position: relative;
+    }
+
+    .dynasty-name {
+      font-size: 2.4rem;
+      font-weight: 900;
+      letter-spacing: 6px;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+      margin-right: -6px; /* 修正 letter-spacing 造成的右偏 */
+    }
+
+    .dynasty-header::after {
+      content: 'DYNASTY';
+      display: block;
+      font-size: 0.65rem;
+      color: #9c8055;
+      letter-spacing: 3px;
+      margin-top: -3px;
+    }
+
+    /* 掉落區 (下方可放多張卡片) */
+    .drop-zone {
+      flex: 1;
+      min-height: 160px;
+      padding: 0.8rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 0.5rem;
+      background: rgba(247, 242, 231, 0.6);
+      transition: background-color 0.2s ease;
+    }
+
+    .dynasty-card.drag-over .drop-zone {
+      background: rgba(255, 230, 230, 0.7);
+    }
+
+    /* 空格子時的提示文字 */
+    .drop-zone-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #a69279;
+      font-size: 0.9rem;
+      border: 1.5px dashed #c4b097;
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* 已配對成功的小卡標籤 (堆疊在朝代格內) */
+    .matched-tag {
+      background: linear-gradient(135deg, var(--color-green), #1b4332);
+      color: #fff;
+      border: 1.5px solid var(--color-green-light);
+      border-radius: 6px;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      cursor: default;
+    }
+
+    .matched-icon {
+      font-size: 1.1rem;
+    }
+
+    /* 右欄：事件卡池 */
+    .events-column {
+      background: var(--bg-panel);
+      border: 2.5px solid var(--color-red);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+
+    .events-header {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--color-gold-light);
+      border-bottom: 1.5px solid rgba(212, 175, 55, 0.3);
+      padding-bottom: 0.8rem;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .events-count {
+      background: var(--color-red);
+      color: #fff;
+      font-size: 0.85rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 12px;
+    }
+
+    /* 事件卡容器（可橫向或縱向捲動） */
+    .events-pool {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      max-height: 650px;
+      overflow-y: auto;
+      padding-right: 0.5rem;
+    }
+
+    /* 自訂捲軸樣式 */
+    .events-pool::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .events-pool::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 4px;
+    }
+    .events-pool::-webkit-scrollbar-thumb {
+      background: var(--color-gold);
+      border-radius: 4px;
+    }
+
+    /* 單張待配對的事件卡 */
+    .event-card {
+      background: linear-gradient(135deg, #28181a 0%, #1e1315 100%);
+      border: 2px solid var(--color-red);
+      border-radius: 10px;
+      padding: 0.85rem 1.2rem;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      color: #fdfaf6;
+      transition: all 0.2s ease;
+      position: relative;
+      touch-action: none; /* 讓平板手勢拖曳時不觸發網頁捲動 */
+    }
+
+    .event-card:hover {
+      transform: translateY(-2px) scale(1.01);
+      border-color: var(--color-gold-light);
+      box-shadow: 0 6px 18px rgba(212, 175, 55, 0.25);
+    }
+
+    .event-card:active {
+      cursor: grabbing;
+    }
+
+    /* 拖曳中的樣式 */
+    .event-card.dragging {
+      opacity: 0.4;
+      transform: scale(0.95);
+      border-style: dashed;
+    }
+
+    /* 點擊選中模式（用於平板或點擊作答） */
+    .event-card.selected {
+      border-color: var(--color-gold-light);
+      background: linear-gradient(135deg, #42261e 0%, #301917 100%);
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.7);
+      transform: scale(1.03);
+    }
+
+    .event-card.selected::after {
+      content: '👈 點擊左側對應朝代';
+      position: absolute;
+      right: 10px;
+      font-size: 0.75rem;
+      color: var(--color-gold-light);
+      background: rgba(0,0,0,0.6);
+      padding: 2px 6px;
+      border-radius: 4px;
+      animation: pulseText 1s infinite alternate;
+    }
+
+    .event-icon {
+      font-size: 1.6rem;
+      min-width: 35px;
+      text-align: center;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+    }
+
+    .event-text {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    /* 平板觸控專用的懸浮分身 (`.touch-ghost`) */
+    .touch-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      background: linear-gradient(135deg, #3d2326 0%, #291a1d 100%);
+      border: 2px solid var(--color-gold-light);
+      border-radius: 10px;
+      padding: 0.8rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      opacity: 0.95;
+      transform: scale(1.08) rotate(3deg);
+    }
+
+    /* 錯誤與正確動畫定義 */
+    @keyframes redFlash {
+      0%, 100% { background-color: inherit; }
+      50% { background-color: rgba(230, 57, 70, 0.6); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      80% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes pulseText {
+      0% { opacity: 0.7; }
+      100% { opacity: 1; }
+    }
+
+    /* 遊戲結束勝利 Modal 彈窗 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(10, 14, 20, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      z-index: 1000;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .victory-box {
+      background: linear-gradient(180deg, #2b1d14 0%, #1a120c 100%);
+      border: 4px solid var(--color-gold);
+      border-radius: 20px;
+      padding: 3rem 4rem;
+      text-align: center;
+      max-width: 520px;
+      width: 90%;
+      box-shadow: 
+        0 20px 60px rgba(0, 0, 0, 0.8),
+        0 0 50px rgba(212, 175, 55, 0.3);
+      transform: scale(0.8) translateY(30px);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+    }
+
+    .modal-overlay.show .victory-box {
+      transform: scale(1) translateY(0);
+    }
+
+    .victory-icon {
+      font-size: 5rem;
+      margin-bottom: 1rem;
+      animation: floatGold 2s infinite ease-in-out;
+    }
+
+    .victory-title {
+      font-size: 2.4rem;
+      font-weight: 900;
+      color: var(--color-gold-light);
+      margin-bottom: 0.5rem;
+      letter-spacing: 4px;
+      text-shadow: 0 2px 10px rgba(212, 175, 55, 0.5);
+    }
+
+    .victory-subtitle {
+      font-size: 1.1rem;
+      color: #dfd1b3;
+      margin-bottom: 2rem;
+    }
+
+    .stats-card {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1.5px solid var(--color-gold);
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    .stats-label {
+      font-size: 0.95rem;
+      color: #baab8d;
+      margin-bottom: 0.3rem;
+    }
+
+    .stats-number {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .stats-rating {
+      color: var(--color-gold-light);
+      font-weight: 700;
+      margin-top: 0.3rem;
+      font-size: 1.1rem;
+    }
+
+    @keyframes floatGold {
+      0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.5)); }
+      50% { transform: translateY(-12px) scale(1.05); filter: drop-shadow(0 0 25px rgba(212, 175, 55, 0.9)); }
+    }
+
+    /* RWD 響應式：手機與平板視窗調整 */
+    @media (max-width: 1100px) {
+      .game-container {
+        grid-template-columns: 1fr;
+      }
+      
+      .dynasties-column {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      /* 右欄移至上方或下方，設為橫向卡池 */
+      .events-column {
+        order: -1; /* 讓未配對的題目在手機上方先看見 */
+        max-height: none;
+      }
+
+      .events-pool {
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 0.8rem;
+        max-height: none;
+      }
+
+      .event-card {
+        flex: 0 0 auto;
+        min-width: 220px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .game-header {
+        padding: 0.8rem 1rem;
+        justify-content: center;
+      }
+
+      h1 { font-size: 1.4rem; }
+      
+      .dynasties-column {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+      }
+
+      .dynasty-name { font-size: 1.8rem; }
+      .drop-zone { min-height: 120px; }
+      
+      .victory-box {
+        padding: 2rem 1.5rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .dynasties-column {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部標題列 -->
+  <header class="game-header">
+    <div class="title-area">
+      <a href="../大冒險地圖/index.html" class="restart-btn" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; background: #2b3954; border-color: #6482b4; color: #fff; margin-right: 0.8rem;">← 回到大地圖</a>
+      <span class="title-icon">📜</span>
+      <h1>中國歷史朝代配對大考驗</h1>
+    </div>
+    <div class="status-area">
+      <div class="counter-badge">
+        試錯次數：<span class="counter-value" id="attempt-counter">0</span> 次
+      </div>
+      <button class="restart-btn" onclick="initGame()">
+        <span>🔄</span> 重新考驗
+      </button>
+    </div>
+  </header>
+
+  <!-- 操作提示橫幅 -->
+  <div class="hint-banner">
+    💡 玩法：直接「拖曳」或「點擊卡片後點擊朝代格」，將歷史重大事件準確送入所屬朝代中！
+  </div>
+
+  <!-- 遊戲主內容 -->
+  <main class="game-container">
+    <!-- 左欄：6 個朝代「卡格」 -->
+    <section class="dynasties-column" id="dynasties-grid">
+      <!-- JS 動態生成朝代卡 -->
+    </section>
+
+    <!-- 右欄：15+ 張事件卡 -->
+    <section class="events-column">
+      <div class="events-header">
+        <span>📜 待配對歷史事件</span>
+        <span class="events-count" id="remaining-count">剩餘 16 題</span>
+      </div>
+      <div class="events-pool" id="events-pool">
+        <!-- JS 動態生成事件卡 -->
+      </div>
+    </section>
+  </main>
+
+  <!-- 通關慶祝 Modal 彈窗 -->
+  <div class="modal-overlay" id="victory-modal">
+    <div class="victory-box">
+      <div class="victory-icon">🏆</div>
+      <div class="victory-title">恭喜配對通關！</div>
+      <div class="victory-subtitle">你對中國歷史脈絡瞭如指掌！</div>
+      
+      <div class="stats-card">
+        <div class="stats-label">本輪嘗試次數</div>
+        <div class="stats-number" id="final-attempts">16</div>
+        <div class="stats-rating" id="final-rating">⭐ 神機妙算！一發入魂！</div>
+      </div>
+
+      <button class="restart-btn" style="font-size: 1.2rem; padding: 0.8rem 2.5rem; margin: 0 auto;" onclick="closeModalAndRestart()">
+        <span>🔄</span> 再挑戰一次
+      </button>
+    </div>
+  </div>
+
+  <!-- 遊戲邏輯與資料 -->
+  <script>
+    // ═══ 題目資料（直接寫在 JS 裡）═══
+    const DYNASTIES = [
+      { id: 1, name: "秦" },
+      { id: 2, name: "漢" },
+      { id: 3, name: "唐" },
+      { id: 4, name: "宋" },
+      { id: 5, name: "明" },
+      { id: 6, name: "清" }
+    ];
+
+    const EVENTS = [
+      { id: 'e1',  dynasty_id: 1, text: "統一六國",     icon: "⚔️" },
+      { id: 'e2',  dynasty_id: 1, text: "修築萬里長城", icon: "🧱" },
+      { id: 'e3',  dynasty_id: 1, text: "焚書坑儒",     icon: "🔥" },
+      { id: 'e4',  dynasty_id: 2, text: "張騫通西域",   icon: "🐪" },
+      { id: 'e5',  dynasty_id: 2, text: "文景之治",     icon: "📜" },
+      { id: 'e6',  dynasty_id: 2, text: "罷黜百家獨尊儒術", icon: "📖" },
+      { id: 'e7',  dynasty_id: 3, text: "貞觀之治",     icon: "👑" },
+      { id: 'e8',  dynasty_id: 3, text: "安史之亂",     icon: "💥" },
+      { id: 'e9',  dynasty_id: 3, text: "玄奘西行取經", icon: "🧘" },
+      { id: 'e10', dynasty_id: 4, text: "王安石變法",   icon: "📜" },
+      { id: 'e11', dynasty_id: 4, text: "岳飛抗金",     icon: "🗡️" },
+      { id: 'e12', dynasty_id: 5, text: "鄭和下西洋",   icon: "⛵" },
+      { id: 'e13', dynasty_id: 5, text: "永樂大典編成", icon: "📚" },
+      { id: 'e14', dynasty_id: 6, text: "鴉片戰爭",     icon: "💣" },
+      { id: 'e15', dynasty_id: 6, text: "康熙盛世",     icon: "🌅" },
+      { id: 'e16', dynasty_id: 6, text: "辛亥革命終結", icon: "🏛️" }
+    ];
+
+    // ═══ 遊戲狀態變數 ═══
+    let totalAttempts = 0;
+    let matchedCount = 0;
+    let selectedEventId = null; // 用於點擊作答模式
+    let touchDraggingCard = null;
+    let touchGhostEl = null;
+
+    const dynastiesGrid = document.getElementById('dynasties-grid');
+    const eventsPool = document.getElementById('events-pool');
+    const attemptCounterEl = document.getElementById('attempt-counter');
+    const remainingCountEl = document.getElementById('remaining-count');
+    const victoryModal = document.getElementById('victory-modal');
+    const finalAttemptsEl = document.getElementById('final-attempts');
+    const finalRatingEl = document.getElementById('final-rating');
+
+    // --- Web Audio API 音效合成 ---
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+
+      if (type === 'correct') {
+        // 古箏/玉磬清脆答對聲：高頻明亮琴音
+        const freqs = [659.25, 880.00, 1046.50]; // E5, A5, C6
+        freqs.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+          gain.gain.setValueAtTime(0, now + idx * 0.05);
+          gain.gain.linearRampToValueAtTime(0.18, now + idx * 0.05 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.35);
+          osc.start(now + idx * 0.05);
+          osc.stop(now + idx * 0.05 + 0.4);
+        });
+      } else if (type === 'wrong') {
+        // 木魚/悶鐘答錯聲：低沉鈍音
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.linearRampToValueAtTime(80, now + 0.25);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'win') {
+        // 通關宮廷慶典音效：五聲音階上行 + 和弦
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50]; // C5, D5, E5, G5, A5, C6
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0, now + idx * 0.08);
+          gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.5);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.55);
+        });
+      }
+    }
+
+    // ═══ 初始化遊戲 ═══
+    function initGame() {
+      totalAttempts = 0;
+      matchedCount = 0;
+      selectedEventId = null;
+      attemptCounterEl.innerText = totalAttempts;
+      updateRemainingCount();
+      victoryModal.classList.remove('show');
+
+      // 1. 渲染左欄朝代卡
+      dynastiesGrid.innerHTML = '';
+      DYNASTIES.forEach(dyn => {
+        const card = document.createElement('div');
+        card.className = 'dynasty-card';
+        card.setAttribute('data-id', dyn.id);
+
+        card.innerHTML = `
+          <div class="dynasty-header">
+            <div class="dynasty-name">${dyn.name}</div>
+          </div>
+          <div class="drop-zone" data-dynasty-id="${dyn.id}">
+            <div class="drop-zone-placeholder">放置歷史事件卡於此</div>
+          </div>
+        `;
+
+        // 綁定 HTML5 Drag & Drop 事件到朝代卡
+        card.addEventListener('dragover', handleDragOver);
+        card.addEventListener('dragleave', handleDragLeave);
+        card.addEventListener('drop', handleDrop);
+
+        // 綁定點擊事件（相容點擊卡片作答模式）
+        card.addEventListener('click', () => handleDynastyClick(dyn.id));
+
+        dynastiesGrid.appendChild(card);
+      });
+
+      // 2. 打亂並渲染右欄事件卡
+      eventsPool.innerHTML = '';
+      const shuffled = [...EVENTS].sort(() => Math.random() - 0.5);
+      
+      shuffled.forEach(ev => {
+        const eventEl = document.createElement('div');
+        eventEl.className = 'event-card';
+        eventEl.setAttribute('draggable', 'true');
+        eventEl.setAttribute('data-id', ev.id);
+        eventEl.setAttribute('data-dynasty-id', ev.dynasty_id);
+
+        eventEl.innerHTML = `
+          <span class="event-icon">${ev.icon}</span>
+          <span class="event-text">${ev.text}</span>
+        `;
+
+        // HTML5 拖曳事件
+        eventEl.addEventListener('dragstart', handleDragStart);
+        eventEl.addEventListener('dragend', handleDragEnd);
+
+        // 手動點擊事件（供平板或不便拖曳者點擊配對）
+        eventEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          handleEventCardClick(ev.id);
+        });
+
+        // Touch 手勢事件相容
+        eventEl.addEventListener('touchstart', handleTouchStart, { passive: false });
+        eventEl.addEventListener('touchmove', handleTouchMove, { passive: false });
+        eventEl.addEventListener('touchend', handleTouchEnd);
+
+        eventsPool.appendChild(eventEl);
+      });
+    }
+
+    function updateRemainingCount() {
+      const remain = EVENTS.length - matchedCount;
+      remainingCountEl.innerText = `剩餘 ${remain} 題`;
+    }
+
+    // ═══ HTML5 Drag & Drop 處理邏輯 ═══
+    function handleDragStart(e) {
+      initAudio();
+      e.dataTransfer.setData('text/plain', e.target.getAttribute('data-id'));
+      e.target.classList.add('dragging');
+      // 清除任何已點擊選中的卡片
+      clearSelection();
+    }
+
+    function handleDragEnd(e) {
+      e.target.classList.remove('dragging');
+      document.querySelectorAll('.dynasty-card').forEach(c => c.classList.remove('drag-over'));
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault(); // 必須阻擋預設行為才允許 drop
+      const card = e.currentTarget;
+      if (!card.classList.contains('drag-over')) {
+        card.classList.add('drag-over');
+      }
+    }
+
+    function handleDragLeave(e) {
+      const card = e.currentTarget;
+      card.classList.remove('drag-over');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      const card = e.currentTarget;
+      card.classList.remove('drag-over');
+
+      const eventId = e.dataTransfer.getData('text/plain');
+      const targetDynastyId = parseInt(card.getAttribute('data-id'), 10);
+
+      processMatch(eventId, targetDynastyId, card);
+    }
+
+    // ═══ 點擊配對模式（Click-to-Place 處理邏輯）═══
+    function handleEventCardClick(eventId) {
+      initAudio();
+      const cardEl = document.querySelector(`.event-card[data-id="${eventId}"]`);
+      if (!cardEl) return;
+
+      if (selectedEventId === eventId) {
+        clearSelection();
+      } else {
+        clearSelection();
+        selectedEventId = eventId;
+        cardEl.classList.add('selected');
+      }
+    }
+
+    function handleDynastyClick(dynastyId) {
+      if (!selectedEventId) return; // 沒有先選中事件卡則不做事
+      
+      const targetDynastyCard = document.querySelector(`.dynasty-card[data-id="${dynastyId}"]`);
+      processMatch(selectedEventId, dynastyId, targetDynastyCard);
+      clearSelection();
+    }
+
+    function clearSelection() {
+      selectedEventId = null;
+      document.querySelectorAll('.event-card.selected').forEach(el => el.classList.remove('selected'));
+    }
+
+    // ═══ Touch 手勢拖曳相容處理 ═══
+    function handleTouchStart(e) {
+      initAudio();
+      const card = e.currentTarget;
+      touchDraggingCard = card;
+      card.classList.add('dragging');
+
+      // 建立懸浮手勢分身
+      const rect = card.getBoundingClientRect();
+      touchGhostEl = card.cloneNode(true);
+      touchGhostEl.className = 'touch-ghost';
+      touchGhostEl.style.left = `${rect.left}px`;
+      touchGhostEl.style.top = `${rect.top}px`;
+      document.body.appendChild(touchGhostEl);
+    }
+
+    function handleTouchMove(e) {
+      if (!touchDraggingCard || !touchGhostEl) return;
+      e.preventDefault(); // 阻止畫面捲動
+
+      const touch = e.touches[0];
+      touchGhostEl.style.left = `${touch.clientX - 80}px`;
+      touchGhostEl.style.top = `${touch.clientY - 25}px`;
+
+      // 檢測當前手指底下的朝代卡
+      touchGhostEl.style.display = 'none'; // 先隱藏幽靈才抓得到底下的 DOM
+      const elemUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+      touchGhostEl.style.display = 'flex';
+
+      document.querySelectorAll('.dynasty-card').forEach(c => c.classList.remove('drag-over'));
+      if (elemUnder) {
+        const dynastyCard = elemUnder.closest('.dynasty-card');
+        if (dynastyCard) {
+          dynastyCard.classList.add('drag-over');
+        }
+      }
+    }
+
+    function handleTouchEnd(e) {
+      if (!touchDraggingCard) return;
+
+      const touch = e.changedTouches[0];
+      if (touchGhostEl) {
+        touchGhostEl.style.display = 'none';
+      }
+      const elemUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (touchGhostEl) {
+        touchGhostEl.remove();
+        touchGhostEl = null;
+      }
+
+      touchDraggingCard.classList.remove('dragging');
+      document.querySelectorAll('.dynasty-card').forEach(c => c.classList.remove('drag-over'));
+
+      if (elemUnder) {
+        const dynastyCard = elemUnder.closest('.dynasty-card');
+        if (dynastyCard) {
+          const eventId = touchDraggingCard.getAttribute('data-id');
+          const dynastyId = parseInt(dynastyCard.getAttribute('data-id'), 10);
+          processMatch(eventId, dynastyId, dynastyCard);
+        }
+      }
+      touchDraggingCard = null;
+    }
+
+    // ═══ 核心配對判斷邏輯 ═══
+    function processMatch(eventId, targetDynastyId, dynastyCardEl) {
+      const evData = EVENTS.find(e => e.id === eventId);
+      if (!evData) return;
+
+      const eventCardEl = document.querySelector(`.event-card[data-id="${eventId}"]`);
+      if (!eventCardEl) return;
+
+      // 不論正確或錯誤，每一次嘗試皆計次
+      totalAttempts++;
+      attemptCounterEl.innerText = totalAttempts;
+
+      if (evData.dynasty_id === targetDynastyId) {
+        // ─── 正確配對 ───
+        playSound('correct');
+        
+        // 從右欄移除卡片
+        eventCardEl.remove();
+
+        // 插入朝代卡下方的 drop-zone (以精緻縮圖標籤展示)
+        const dropZone = dynastyCardEl.querySelector('.drop-zone');
+        const placeholder = dropZone.querySelector('.drop-zone-placeholder');
+        if (placeholder) placeholder.remove();
+
+        const matchedTag = document.createElement('div');
+        matchedTag.className = 'matched-tag';
+        matchedTag.innerHTML = `
+          <span class="matched-icon">${evData.icon}</span>
+          <span>${evData.text}</span>
+        `;
+        dropZone.appendChild(matchedTag);
+
+        // 更新進度
+        matchedCount++;
+        updateRemainingCount();
+
+        // 檢查是否全數過關
+        if (matchedCount === EVENTS.length) {
+          setTimeout(showVictoryScreen, 500);
+        }
+      } else {
+        // ─── 錯誤配對 ───
+        playSound('wrong');
+
+        // 朝代卡紅框閃爍
+        dynastyCardEl.classList.add('drop-error');
+        setTimeout(() => dynastyCardEl.classList.remove('drop-error'), 350);
+
+        // 右欄該卡片短暫紅色警示並彈搖
+        eventCardEl.style.borderColor = 'var(--color-red-light)';
+        eventCardEl.style.transform = 'translateX(-8px)';
+        setTimeout(() => {
+          eventCardEl.style.transform = 'translateX(8px)';
+        }, 100);
+        setTimeout(() => {
+          eventCardEl.style.transform = 'none';
+          eventCardEl.style.borderColor = 'var(--color-red)';
+        }, 250);
+      }
+    }
+
+    // ═══ 勝利畫面與評價 ═══
+    function showVictoryScreen() {
+      try { localStorage.setItem('cert_dynasty', 'true'); } catch(e) {}
+      playSound('win');
+      finalAttemptsEl.innerText = totalAttempts;
+
+      let ratingText = "📜 勤學不倦，歷史通達！";
+      if (totalAttempts === 16) {
+        ratingText = "⭐ 神機妙算！16 題一發入魂完璧歸趙！";
+      } else if (totalAttempts <= 20) {
+        ratingText = "🌟 學富五車！極少失誤的歷史高手！";
+      } else if (totalAttempts <= 26) {
+        ratingText = "👍 漸入佳境！對歷史朝代脈絡相當清晰！";
+      }
+      finalRatingEl.innerText = ratingText;
+
+      victoryModal.classList.add('show');
+    }
+
+    function closeModalAndRestart() {
+      victoryModal.classList.remove('show');
+      initGame();
+    }
+
+    // 頁面載入後啟動
+    window.addEventListener('DOMContentLoaded', initGame);
+  </script>
+</body>
+</html>

@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ 經典打地鼠 🐹 Whack-a-Mole!</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kosugi+Maru&family=Outfit:wght@400;600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap">
+  <style>
+    :root {
+      --bg-color: #faf6ee; /* 溫暖的米黃底 */
+      --bg-card: #f6eedf; /* 手繪風米色面板 */
+      --border-color: #4a3c31; /* 深褐色手繪邊框 */
+      --color-primary: #e76f51; /* 手繪暖橘色 */
+      --color-secondary: #f4a261; /* 溫暖木紋黃 */
+      --color-accent: #e63946; /* 警示紅 */
+      --color-success: #2a9d8f; /* 成功綠 */
+      --font-sans: 'Kosugi Maru', 'Outfit', 'Noto Sans TC', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      background-image: 
+        radial-gradient(circle at 10% 10%, rgba(244, 162, 97, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 90% 90%, rgba(231, 111, 81, 0.05) 0%, transparent 40%),
+        linear-gradient(#f1ebde 1px, transparent 1px),
+        linear-gradient(90deg, #f1ebde 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 20px 20px, 20px 20px;
+      color: var(--border-color);
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 2rem;
+      transition: background-color 0.3s ease;
+    }
+
+    /* 遊戲標題與控制面板 */
+    .game-header {
+      text-align: center;
+      margin-bottom: 2rem;
+      z-index: 10;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.5rem;
+      color: var(--border-color);
+      text-shadow: 2px 2px 0px #fff, 5px 5px 0px #eadaa2;
+    }
+
+    .desc {
+      font-size: 1.05rem;
+      color: #7a6655;
+      margin-bottom: 1.5rem;
+      font-weight: 500;
+    }
+
+    /* 計分與計時面板 */
+    .score-panel {
+      display: flex;
+      gap: 2rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+
+    .panel-item {
+      background: var(--bg-card);
+      border: 3px solid var(--border-color);
+      padding: 0.8rem 1.8rem;
+      border-radius: 18px 12px 20px 10px / 12px 18px 10px 20px;
+      min-width: 150px;
+      text-align: center;
+      box-shadow: 4px 4px 0px rgba(74, 60, 49, 0.15);
+      transition: transform 0.2s ease;
+    }
+
+    .panel-item:hover {
+      transform: translateY(-2px);
+    }
+
+    .panel-label {
+      font-size: 0.9rem;
+      color: #7a6655;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .panel-value {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--border-color);
+    }
+    
+    #score {
+      color: var(--color-success);
+    }
+    
+    #time-left {
+      color: var(--color-primary);
+    }
+
+    .panel-value.countdown-critical {
+      color: var(--color-accent) !important;
+      animation: heartBeat 0.4s infinite alternate, flashRedText 0.4s infinite alternate;
+    }
+
+    /* 3x3 遊戲網格 */
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 1;
+      background: #fdfaf6;
+      border: 3.5px solid var(--border-color);
+      border-radius: 24px 18px 22px 20px / 20px 22px 18px 24px;
+      padding: 1.5rem;
+      box-shadow: 6px 6px 0px rgba(74, 60, 49, 0.12);
+      margin-bottom: 2rem;
+      z-index: 10;
+      position: relative;
+    }
+
+    /* 木紋手繪風地鼠洞口 (Tree Stump) */
+    .hole {
+      background: #2b1810; /* 深色空洞內層 */
+      border-radius: 50% 48% 52% 49% / 49% 51% 48% 52%;
+      aspect-ratio: 1;
+      position: relative;
+      overflow: hidden;
+      border: 10px solid #c29d70; /* 木質年輪外框 */
+      box-shadow: 
+        inset 0 10px 15px rgba(0, 0, 0, 0.85),
+        0 8px 0px #805c3c, /* 3D 木柱厚度 */
+        0 12px 15px rgba(74, 60, 49, 0.15); /* 影子 */
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    /* 手繪年輪外框線條 */
+    .hole::after {
+      content: '';
+      position: absolute;
+      top: -10px; left: -10px; right: -10px; bottom: -10px;
+      border: 3px solid var(--border-color);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    /* 點擊地鼠洞微凹效果 */
+    .hole:active {
+      transform: scale(0.97);
+    }
+
+    /* 地鼠 (🐹) */
+    .mole {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      bottom: -100%; /* 預設藏在洞底 */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      transition: bottom 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .mole-emoji {
+      font-size: 3.8rem;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+      transform: translateY(12px); /* 初始微調 */
+      transition: transform 0.1s ease;
+    }
+
+    /* 地鼠冒出 */
+    .hole.up .mole {
+      bottom: 0px; /* 冒出來的高度 */
+    }
+
+    /* 啵彈跳動畫 */
+    .hole.up .mole-emoji {
+      animation: molePopUp 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.25) forwards;
+    }
+
+    /* 點擊時的地鼠隱藏 (因為要讓飛出去的頭頭飛出來) */
+    .hole.hit .mole-emoji {
+      opacity: 0;
+    }
+
+    /* 控制按鈕 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.8rem 2.2rem;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--color-primary);
+      border: 3.5px solid var(--border-color);
+      border-radius: 15px 8px 14px 10px / 10px 14px 8px 15px;
+      cursor: pointer;
+      box-shadow: 4px 4px 0px var(--border-color);
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px var(--border-color);
+    }
+
+    .btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px var(--border-color);
+    }
+
+    /* 分數加減漂浮特效 */
+    .floating-points {
+      position: absolute;
+      font-size: 1.8rem;
+      font-weight: 900;
+      pointer-events: none;
+      animation: floatUp 0.8s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+      z-index: 100;
+      text-shadow: 
+        2px 2px 0px #fff, 
+        -2px -2px 0px #fff, 
+        2px -2px 0px #fff, 
+        -2px 2px 0px #fff, 
+        0px 4px 8px rgba(0, 0, 0, 0.15);
+      font-family: var(--font-sans);
+    }
+
+    .points-plus {
+      color: var(--color-success);
+    }
+
+    .points-minus {
+      color: var(--color-accent);
+    }
+
+    /* 可愛粒子 */
+    .particle {
+      position: absolute;
+      pointer-events: none;
+      z-index: 150;
+      font-size: 1.3rem;
+      animation: particleFly 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+    }
+
+    @keyframes particleFly {
+      0% {
+        transform: translate(0, 0) scale(1.2) rotate(0deg);
+        opacity: 1;
+      }
+      80% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--tx), var(--ty)) scale(0.4) rotate(var(--rot));
+        opacity: 0;
+      }
+    }
+
+    /* 地鼠頭旋轉飛出 */
+    .flying-head {
+      position: absolute;
+      font-size: 3.8rem;
+      pointer-events: none;
+      z-index: 200;
+      animation: flyOutRotate 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+
+    @keyframes flyOutRotate {
+      0% {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(60px, -150px) scale(0.6) rotate(540deg);
+        opacity: 0;
+      }
+    }
+
+    /* Combo Banner */
+    .combo-banner {
+      position: absolute;
+      pointer-events: none;
+      z-index: 180;
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: #ff6b6b;
+      -webkit-text-stroke: 1.5px #fff;
+      text-shadow: 3px 3px 0px var(--border-color), 0px 4px 12px rgba(0,0,0,0.15);
+      font-family: var(--font-sans);
+      animation: comboPop 1s cubic-bezier(0.175, 0.885, 0.32, 1.5) forwards;
+    }
+
+    @keyframes comboPop {
+      0% {
+        transform: scale(0.3) rotate(-15deg);
+        opacity: 0;
+      }
+      20% {
+        transform: scale(1.3) rotate(12deg);
+        opacity: 1;
+      }
+      80% {
+        transform: scale(1) rotate(-5deg);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(0.7) translateY(-50px);
+        opacity: 0;
+      }
+    }
+
+    /* 遊戲結束 Modal */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(250, 246, 238, 0.9);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      z-index: 1000;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .result-box {
+      background: #fdfaf6;
+      border: 3.5px solid var(--border-color);
+      border-radius: 28px 15px 25px 20px / 20px 25px 15px 28px;
+      padding: 3rem;
+      text-align: center;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 8px 8px 0px var(--border-color);
+      transform: scale(0.8);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .overlay.show .result-box {
+      transform: scale(1);
+    }
+
+    .result-icon {
+      font-size: 4.5rem;
+      margin-bottom: 1rem;
+      animation: bounce 1.5s infinite;
+    }
+
+    .result-title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+
+    .result-score-lbl {
+      font-size: 1.1rem;
+      color: #7a6655;
+      margin-top: 1rem;
+    }
+
+    .result-score-val {
+      font-size: 4rem;
+      font-weight: 900;
+      color: var(--color-primary);
+      margin-bottom: 2rem;
+      text-shadow: 2px 2px 0px #fff, 4px 4px 0px rgba(74,60,49,0.1);
+    }
+
+    /* 動畫效果定義 */
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-60px) scale(1.25);
+      }
+    }
+
+    @keyframes molePopUp {
+      0% {
+        transform: translateY(60px) scale(0.7, 1.4);
+      }
+      60% {
+        transform: translateY(-12px) scale(1.18, 0.82);
+      }
+      80% {
+        transform: translateY(3px) scale(0.95, 1.05);
+      }
+      100% {
+        transform: translateY(0) scale(1, 1);
+      }
+    }
+
+    @keyframes heartBeat {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.12); }
+    }
+
+    @keyframes flashRedText {
+      0% { color: var(--color-primary); }
+      100% { color: var(--color-accent); }
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+
+    /* 螢幕輕微抖動 */
+    .shake {
+      animation: shakeGrid 0.22s ease-in-out;
+    }
+
+    @keyframes shakeGrid {
+      0%, 100% { transform: translate(0, 0); }
+      20%, 60% { transform: translate(-6px, 4px) rotate(-0.5deg); }
+      40%, 80% { transform: translate(6px, -4px) rotate(0.5deg); }
+    }
+
+    /* 倒數最後 5 秒閃紅 */
+    .countdown-flash {
+      animation: softRedFlash 0.8s infinite alternate;
+    }
+
+    @keyframes softRedFlash {
+      0% { background-color: #faf6ee; }
+      100% { background-color: #fde2e4; }
+    }
+
+    /* 響應式微調 */
+    @media (max-width: 480px) {
+      h1 { font-size: 2.2rem; }
+      .game-grid { gap: 1rem; padding: 1rem; }
+      .mole-emoji { font-size: 3rem; }
+      .panel-item { min-width: 110px; padding: 0.6rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Game Header -->
+  <div class="game-header">
+    <h1>經典打地鼠 🐹</h1>
+    <p class="desc">考驗你的反應力！打中地鼠加 10 分，敲空扣 5 分。限時 30 秒！</p>
+  </div>
+
+  <!-- Score & Time Panel -->
+  <div class="score-panel">
+    <div class="panel-item">
+      <div class="panel-label">🏆 SCORE 得分</div>
+      <div class="panel-value" id="score">0</div>
+    </div>
+    <div class="panel-item">
+      <div class="panel-label">⏱️ TIME 剩餘時間</div>
+      <div class="panel-value" id="time-left">30</div>
+    </div>
+  </div>
+
+  <!-- 3x3 Game Grid -->
+  <div class="game-grid">
+    <div class="hole" data-id="1"><div class="mole"><span class="mole-emoji">🐹</span></div></div>
+    <div class="hole" data-id="2"><div class="mole"><span class="mole-emoji">🐹</span></div></div>
+    <div class="hole" data-id="3"><div class="mole"><span class="mole-emoji">🐹</span></div></div>
+    <div class="hole" data-id="4"><div class="mole"><span class="mole-emoji">🐹</span></div></div>
+    <div class="hole" data-id="5"><div class="mole"><span class="mole-emoji">🐹</span></div></div>
+    <div class="hole" data-id="6"><div class="mole"><span class="mole-emoji">🐹</span></div></div>
+    <div class="hole" data-id="7"><div class="mole"><span class="mole-emoji">🐹</span></div></div>
+    <div class="hole" data-id="8"><div class="mole"><span class="mole-emoji">🐹</span></div></div>
+    <div class="hole" data-id="9"><div class="mole"><span class="mole-emoji">🐹</span></div></div>
+  </div>
+
+  <!-- Start Game / Restart Action Button -->
+  <button class="btn" id="start-btn" onclick="startGame()">🏁 開始遊戲</button>
+
+  <!-- Game Over Screen (Overlay) -->
+  <div class="overlay" id="game-over-overlay">
+    <div class="result-box">
+      <div class="result-icon">🏆</div>
+      <div class="result-title">遊戲結束！</div>
+      <div class="result-score-lbl">最終得分</div>
+      <div class="result-score-val" id="final-score">0</div>
+      <button class="btn" onclick="closeGameOverAndReset()">🔄 再玩一次</button>
+    </div>
+  </div>
+
+  <script>
+    const holes = document.querySelectorAll('.hole');
+    const scoreBoard = document.getElementById('score');
+    const timeLeftEl = document.getElementById('time-left');
+    const startBtn = document.getElementById('start-btn');
+    const gameOverOverlay = document.getElementById('game-over-overlay');
+    const finalScoreEl = document.getElementById('final-score');
+    const gameGrid = document.querySelector('.game-grid');
+
+    let score = 0;
+    let lastHole;
+    let timeUp = false;
+    let countdownTimer;
+    let moleSpawnTimer;
+    let gameDuration = 30; // 30 秒
+    let timeLeft = gameDuration;
+    let comboCount = 0;
+    
+    // 主動儲存地鼠目前縮回的 setTimeout 排程，用來在被擊中時提前取消
+    const activeMoleTimeouts = {};
+
+    // --- Web Audio API 音效合成器 ---
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+
+      if (type === 'pop') { // 啵音效：頻率快速上升的 Sine 波
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(550, now + 0.12);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.25, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'hit') { // 碰音效：低頻衰減三角形波 + 白噪音衝擊聲
+        // 噪音衝擊
+        const bufferSize = audioCtx.sampleRate * 0.04;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1000;
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.25, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.03);
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+        noise.start(now);
+
+        // 主撞擊聲
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(45, now + 0.16);
+        gain.gain.setValueAtTime(0.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } else if (type === 'miss') { // 哎呀音效：滑音下降的鋸齒波 (經過帶通濾波器模擬哀怨聲)
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sawtooth';
+        filter.type = 'bandpass';
+        filter.frequency.value = 550;
+        osc.frequency.setValueAtTime(380, now);
+        osc.frequency.linearRampToValueAtTime(140, now + 0.28);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      } else if (type === 'tick') { // 倒數滴答聲：極短正弦波
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1000, now);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      } else if (type === 'combo') { // Combo 和弦音效
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+          gain.gain.setValueAtTime(0, now + idx * 0.04);
+          gain.gain.linearRampToValueAtTime(0.1, now + idx * 0.04 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.25);
+          osc.start(now + idx * 0.04);
+          osc.stop(now + idx * 0.04 + 0.3);
+        });
+      }
+    }
+
+    // 隨機選一個洞
+    function randomHole(holes) {
+      const idx = Math.floor(Math.random() * holes.length);
+      const hole = holes[idx];
+      if (hole === lastHole) {
+        return randomHole(holes);
+      }
+      lastHole = hole;
+      return hole;
+    }
+
+    // 地鼠冒出來
+    function peep() {
+      if (timeUp) return;
+
+      const hole = randomHole(holes);
+      const holeId = hole.getAttribute('data-id');
+
+      // 如果該洞目前地鼠已經是冒出狀態，就重新挑選
+      if (hole.classList.contains('up')) {
+        peep();
+        return;
+      }
+
+      hole.classList.remove('hit'); // 重設點擊效果
+      hole.classList.add('up');
+      
+      // 播放「啵」彈跳音效
+      playSound('pop');
+
+      // 1.5 秒後地鼠自動縮回
+      const timeoutId = setTimeout(() => {
+        if (hole.classList.contains('up') && !hole.classList.contains('hit')) {
+          hole.classList.remove('up');
+        }
+        delete activeMoleTimeouts[holeId];
+      }, 1500);
+
+      activeMoleTimeouts[holeId] = timeoutId;
+
+      // 隨機在 700ms - 1300ms 之間產生下一隻地鼠，以創造隨機節奏
+      const nextPeepDelay = Math.random() * (1300 - 700) + 700;
+      moleSpawnTimer = setTimeout(peep, nextPeepDelay);
+    }
+
+    // 開始遊戲
+    function startGame() {
+      initAudio();
+      score = 0;
+      timeLeft = gameDuration;
+      timeUp = false;
+      comboCount = 0;
+      scoreBoard.innerText = score;
+      timeLeftEl.innerText = timeLeft;
+      timeLeftEl.classList.remove('countdown-critical');
+      document.body.classList.remove('countdown-flash');
+      startBtn.disabled = true;
+      startBtn.style.opacity = '0.5';
+      startBtn.style.pointerEvents = 'none';
+
+      // 開始地鼠冒頭
+      peep();
+
+      // 倒數計時器
+      countdownTimer = setInterval(() => {
+        timeLeft--;
+        timeLeftEl.innerText = timeLeft;
+
+        // 最後 5 秒倒數警告與閃紅、滴答音效
+        if (timeLeft <= 5 && timeLeft > 0) {
+          timeLeftEl.classList.add('countdown-critical');
+          document.body.classList.add('countdown-flash');
+          playSound('tick');
+        } else if (timeLeft <= 10) {
+          timeLeftEl.classList.add('countdown-critical');
+        }
+
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    // 遊戲結束
+    function endGame() {
+      timeUp = true;
+      clearInterval(countdownTimer);
+      clearTimeout(moleSpawnTimer);
+      
+      // 清除所有正在等待縮回的地鼠計時器
+      Object.keys(activeMoleTimeouts).forEach(holeId => {
+        clearTimeout(activeMoleTimeouts[holeId]);
+        delete activeMoleTimeouts[holeId];
+      });
+
+      // 讓所有地鼠都縮回去
+      holes.forEach(hole => {
+        hole.classList.remove('up');
+        hole.classList.remove('hit');
+      });
+
+      document.body.classList.remove('countdown-flash');
+
+      // 顯示結果 Modal
+      finalScoreEl.innerText = score;
+      gameOverOverlay.classList.add('show');
+    }
+
+    // 關閉遊戲結束畫面並重設
+    function closeGameOverAndReset() {
+      gameOverOverlay.classList.remove('show');
+      
+      // 重設按鈕狀態
+      startBtn.disabled = false;
+      startBtn.style.opacity = '1';
+      startBtn.style.pointerEvents = 'auto';
+      
+      score = 0;
+      timeLeft = gameDuration;
+      comboCount = 0;
+      scoreBoard.innerText = score;
+      timeLeftEl.innerText = timeLeft;
+      timeLeftEl.classList.remove('countdown-critical');
+      document.body.classList.remove('countdown-flash');
+    }
+
+    // 處理點擊地鼠與空洞的邏輯
+    holes.forEach(hole => {
+      hole.addEventListener('click', (e) => {
+        initAudio();
+        if (timeUp) return;
+
+        const holeId = hole.getAttribute('data-id');
+
+        // 偵測是否打中地鼠
+        if (hole.classList.contains('up') && !hole.classList.contains('hit')) {
+          // 打中了！
+          score += 10;
+          scoreBoard.innerText = score;
+          hole.classList.add('hit');
+          
+          comboCount++;
+
+          // 播放打擊音效「碰」
+          playSound('hit');
+
+          // 產生加分漂浮特效
+          showFloatingPoints(e, '+10', 'points-plus');
+          
+          // 產生旋轉飛出地鼠頭
+          showFlyingMoleHead(hole);
+
+          // 產生可愛粒子
+          showCuteParticles(e);
+
+          // 連續打中 3 次以上 -> 觸發 Combo 系統
+          if (comboCount >= 3) {
+            showComboBanner(e, comboCount);
+          }
+
+          // 取消原定 1.5 秒縮回的 setTimeout，改成打中後立刻快速縮回
+          if (activeMoleTimeouts[holeId]) {
+            clearTimeout(activeMoleTimeouts[holeId]);
+            delete activeMoleTimeouts[holeId];
+          }
+
+          setTimeout(() => {
+            hole.classList.remove('up');
+            hole.classList.remove('hit');
+          }, 250); // 擊中後短暫停留 250ms 讓玩家看見打中狀態再縮回
+        } else {
+          // 打到空洞了！
+          score -= 5;
+          scoreBoard.innerText = score;
+          
+          // Combo 中斷，歸零
+          comboCount = 0;
+
+          // 播放「哎呀」音效
+          playSound('miss');
+
+          // 螢幕/網格抖動效果
+          gameGrid.classList.remove('shake');
+          void gameGrid.offsetWidth; // 強制重繪 (reflow)
+          gameGrid.classList.add('shake');
+          setTimeout(() => {
+            gameGrid.classList.remove('shake');
+          }, 250);
+
+          // 產生扣分漂浮特效
+          showFloatingPoints(e, '-5', 'points-minus');
+        }
+      });
+    });
+
+    // 建立漂浮的分數文字
+    function showFloatingPoints(e, text, className) {
+      const floating = document.createElement('div');
+      floating.className = `floating-points ${className}`;
+      floating.innerText = text;
+      
+      // 根據點擊的位置放置漂浮文字，相對於 body 絕對定位
+      floating.style.left = `${e.pageX - 15}px`;
+      floating.style.top = `${e.pageY - 25}px`;
+      
+      document.body.appendChild(floating);
+      
+      // 動畫結束後移除元素
+      setTimeout(() => {
+        floating.remove();
+      }, 800);
+    }
+
+    // 建立地鼠頭旋轉飛出特效
+    function showFlyingMoleHead(hole) {
+      const emojiEl = hole.querySelector('.mole-emoji');
+      if (!emojiEl) return;
+
+      const rect = emojiEl.getBoundingClientRect();
+      const flying = document.createElement('div');
+      flying.className = 'flying-head';
+      flying.innerText = '🐹';
+      
+      // 定位在目前地鼠表情的視窗座標
+      flying.style.left = `${rect.left + window.scrollX}px`;
+      flying.style.top = `${rect.top + window.scrollY}px`;
+      
+      document.body.appendChild(flying);
+      
+      setTimeout(() => {
+        flying.remove();
+      }, 600);
+    }
+
+    // 建立可愛噴灑粒子特效
+    function showCuteParticles(e) {
+      // 櫻花 🌸, 閃爍 ✨, 星星 ⭐, 粉色櫻花 💮, 氣球 🎈
+      const shapes = ['🌸', '✨', '⭐', '💮', '🎈'];
+      const count = 12; // 噴灑 12 個粒子
+
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.innerText = shapes[Math.floor(Math.random() * shapes.length)];
+        
+        // 初始位置為點擊處
+        p.style.left = `${e.pageX}px`;
+        p.style.top = `${e.pageY}px`;
+
+        // 隨機發散方向與速度
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 110 + 60; // 擴散距離
+        const tx = Math.cos(angle) * speed;
+        // 加上一點地心引力的上飄微調
+        const ty = Math.sin(angle) * speed - 40; 
+        const rot = Math.random() * 360 + 180; // 旋轉度數
+
+        p.style.setProperty('--tx', `${tx}px`);
+        p.style.setProperty('--ty', `${ty}px`);
+        p.style.setProperty('--rot', `${rot}deg`);
+
+        document.body.appendChild(p);
+
+        setTimeout(() => {
+          p.remove();
+        }, 800);
+      }
+    }
+
+    // 顯示 Combo Banner 橫幅
+    function showComboBanner(e, combo) {
+      // 額外音效
+      playSound('combo');
+
+      const banner = document.createElement('div');
+      banner.className = 'combo-banner';
+      banner.innerText = `COMBO ×${combo}!`;
+      
+      // 置於點擊位置偏上方
+      banner.style.left = `${e.pageX - 70}px`;
+      banner.style.top = `${e.pageY - 70}px`;
+      
+      document.body.appendChild(banner);
+
+      // 連擊時噴撒更多粒子
+      for (let i = 0; i < 6; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.innerText = '🌸';
+        p.style.left = `${e.pageX}px`;
+        p.style.top = `${e.pageY}px`;
+        
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 160 + 80;
+        const tx = Math.cos(angle) * speed;
+        const ty = Math.sin(angle) * speed - 60;
+        const rot = Math.random() * 720;
+        
+        p.style.setProperty('--tx', `${tx}px`);
+        p.style.setProperty('--ty', `${ty}px`);
+        p.style.setProperty('--rot', `${rot}deg`);
+        
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+      }
+
+      setTimeout(() => {
+        banner.remove();
+      }, 1000);
+    }
+  </script>
+</body>
+</html>
