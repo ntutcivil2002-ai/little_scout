@@ -169,6 +169,27 @@
             box-shadow: 0 4px 15px rgba(231, 76, 60, 0.5);
         }
 
+        .btn-cheat-hud {
+            background: #1b3024;
+            border: 2px solid #2ecc71;
+            color: #82e5aa;
+            font-size: 0.95rem;
+            font-weight: 800;
+            padding: 6px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .btn-cheat-hud:hover {
+            background: #2ecc71;
+            color: #0c1610;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.5);
+        }
+
         /* ================= 4. 透明熱區與印章標記 ================= */
         .hotspot {
             position: absolute;
@@ -763,6 +784,9 @@
                 <button class="btn-clear-hud" onclick="clearProgress()">
                     <span>🔄</span> 清除進度
                 </button>
+                <button class="btn-cheat-hud" onclick="openCheatDialog()" title="密碼 0713 直通結局">
+                    <span>🔑</span> 金手指
+                </button>
             </div>
 
             <!-- 透明可點熱區 1：朝代配對 (往 ../示範1_朝代配對/index.html) -->
@@ -1323,6 +1347,54 @@
                     showVictoryScreen();
                 }, 500);
             }
+        }
+
+        // --- 🔑 金手指直通結局系統 (密碼：0713) ---
+        let cheatInputBuffer = "";
+        window.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') {
+                cheatInputBuffer += e.key;
+                if (cheatInputBuffer.length > 4) {
+                    cheatInputBuffer = cheatInputBuffer.slice(-4);
+                }
+                if (cheatInputBuffer === "0713") {
+                    cheatInputBuffer = "";
+                    activateCheat0713();
+                }
+            } else {
+                cheatInputBuffer = "";
+            }
+        });
+
+        function openCheatDialog() {
+            sound.click();
+            const input = prompt("🔑 【測試/展示金手指】請輸入直通結局密碼：");
+            if (input === "0713") {
+                activateCheat0713();
+            } else if (input !== null) {
+                sound.error();
+                showToast("❌ 密碼錯誤！無法啟動金手指。");
+            }
+        }
+
+        function activateCheat0713() {
+            sound.winGate();
+            localStorage.setItem('cert_dynasty', 'true');
+            localStorage.setItem('cert_idiom', 'true');
+            localStorage.setItem('cert_warrior', 'true');
+            
+            slottedStatus.dynasty = true;
+            slottedStatus.idiom = true;
+            slottedStatus.warrior = true;
+
+            updateMapUI();
+            closeGateModal();
+            
+            showToast("✨ 【金手指 0713 啟動】已直接解鎖三大憑證！正在進入史詩過場劇情...");
+            
+            setTimeout(() => {
+                showEndingStory();
+            }, 700);
         }
     </script>
 </body>
