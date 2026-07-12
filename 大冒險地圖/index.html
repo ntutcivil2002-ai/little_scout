@@ -572,6 +572,167 @@
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
+
+        /* ================= 7. 史詩過場劇情式結局 (4 幕) ================= */
+        #screen-ending-story {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: #05070d;
+            z-index: 900;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 26px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        #screen-ending-story.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .ending-header {
+            width: 100%;
+            max-width: 1080px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.35);
+            padding-bottom: 12px;
+            z-index: 10;
+        }
+
+        .ending-title {
+            font-family: var(--font-rpg);
+            font-size: 1.65rem;
+            color: var(--accent-gold);
+            letter-spacing: 3px;
+            text-shadow: 0 0 18px rgba(255, 215, 0, 0.55);
+        }
+
+        .ending-stage-info {
+            font-size: 1.1rem;
+            color: #9ab0e6;
+            font-weight: 800;
+            background: rgba(26, 33, 53, 0.85);
+            padding: 5px 16px;
+            border-radius: 20px;
+            border: 1px solid #485685;
+        }
+
+        .ending-visual-container {
+            width: 100%;
+            max-width: 1080px;
+            aspect-ratio: 16 / 9;
+            max-height: 52vh;
+            background: #0c101d;
+            border: 2px solid #343f66;
+            border-radius: 18px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.85), 0 0 30px rgba(108, 92, 231, 0.25);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .ending-visual-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+            transition: transform 6s ease-out;
+        }
+        .ending-visual-container.zoom-active .ending-visual-img {
+            transform: scale(1.06);
+        }
+
+        /* 內建精美 CSS 動態插畫替身 (當 scene1~4.png 尚未準備或圖片載入失敗時自動顯示) */
+        .ending-visual-fallback {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 30px;
+            background: radial-gradient(circle at center, rgba(108, 92, 231, 0.28) 0%, rgba(12, 16, 29, 0.96) 80%);
+            position: relative;
+        }
+
+        .fallback-icon {
+            font-size: 5rem;
+            margin-bottom: 16px;
+            animation: float-ending-icon 3s ease-in-out infinite alternate;
+            filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.6));
+        }
+        @keyframes float-ending-icon {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-12px) scale(1.08); }
+        }
+
+        .fallback-scene-name {
+            font-family: var(--font-rpg);
+            font-size: 2.1rem;
+            color: var(--accent-gold);
+            font-weight: 900;
+            margin-bottom: 12px;
+            letter-spacing: 3px;
+        }
+
+        .fallback-scene-sub {
+            font-size: 1.12rem;
+            color: #d1dcf8;
+            max-width: 680px;
+            line-height: 1.65;
+        }
+
+        /* 下方半透明黑色玻璃對話框 */
+        .ending-dialog-box {
+            width: 100%;
+            max-width: 1080px;
+            min-height: 155px;
+            background: rgba(15, 20, 35, 0.93);
+            border: 2px solid #d4af37;
+            border-radius: 18px;
+            padding: 24px 34px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.9), inset 0 0 25px rgba(255, 215, 0, 0.08);
+            backdrop-filter: blur(12px);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .dialog-text {
+            font-size: 1.25rem;
+            color: #fff;
+            line-height: 1.8;
+            letter-spacing: 1.2px;
+            white-space: pre-line;
+            min-height: 75px;
+        }
+
+        .dialog-next-hint {
+            align-self: flex-end;
+            font-size: 0.98rem;
+            color: var(--accent-gold);
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            animation: pulse-next 1.2s infinite alternate;
+            margin-top: 10px;
+        }
+        @keyframes pulse-next {
+            0% { opacity: 0.55; transform: translateX(0); }
+            100% { opacity: 1; transform: translateX(6px); }
+        }
     </style>
 </head>
 <body>
@@ -662,7 +823,32 @@
         </div>
     </div>
 
-    <!-- ================= 4. 通關勝利畫面 ================= -->
+    <!-- ================= 5. 史詩過場劇情式結局 (4 幕) ================= -->
+    <div id="screen-ending-story" onclick="handleEndingClick()">
+        <div class="ending-header">
+            <div class="ending-title">✨ 星穹之下．永恆行者</div>
+            <div class="ending-stage-info" id="ending-stage-indicator">第 1 / 4 幕</div>
+        </div>
+
+        <div class="ending-visual-container" id="ending-visual-container">
+            <!-- 當玩家放了 scene1~4.png 或外部圖時自動載入 -->
+            <img id="ending-visual-img" class="ending-visual-img" alt="劇情插圖">
+            
+            <!-- 預設精美 CSS 動態插畫替身 -->
+            <div id="ending-visual-fallback" class="ending-visual-fallback">
+                <div class="fallback-icon" id="fb-icon">🏛️</div>
+                <div class="fallback-scene-name" id="fb-title">第 1 幕：大門洞開，千歲迴響</div>
+                <div class="fallback-scene-sub" id="fb-sub">青銅與巨石砌成的中央大門緩緩向兩側敞開，三道金光由嵌槽中直衝雲霄。門後並非恐怖的深淵，而是一座飄浮在浩瀚星海中的「時空圖書館」...</div>
+            </div>
+        </div>
+
+        <div class="ending-dialog-box">
+            <div class="dialog-text" id="ending-dialog-text"></div>
+            <div class="dialog-next-hint" id="ending-next-hint">點擊畫面任意處繼續 ➔</div>
+        </div>
+    </div>
+
+    <!-- ================= 6. 通關勝利畫面 ================= -->
     <div id="screen-victory">
         <div style="font-size: 5.5rem; animation: pulse-gate 2s infinite;">👑🎉</div>
         <h1 class="victory-title">🏆 冒險完成！</h1>
@@ -918,7 +1104,7 @@
                     setTimeout(() => {
                         sound.winGate();
                         closeGateModal();
-                        showVictoryScreen();
+                        showEndingStory();
                     }, 800);
                 }
 
@@ -1006,6 +1192,137 @@
             document.getElementById('toast-msg').textContent = msg;
             toast.classList.add('show');
             setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // --- 史詩過場劇情式結局資料與打字機邏輯 ---
+        const ENDING_SCENES = [
+            {
+                sceneNum: 1,
+                title: "第 1 幕：大門洞開，千歲迴響",
+                imgSrc: "scene1.png",
+                icon: "🏛️",
+                fbTitle: "第 1 幕：大門洞開，千歲迴響",
+                fbSub: "青銅與巨石砌成的中央大門緩緩向兩側敞開，三道金光由嵌槽中直衝雲霄。門後並非恐怖的深淵，而是一座飄浮在浩瀚星海中的「時空圖書館」，無數歷史畫卷與成語竹簡圍繞著中央的大地儀靜靜自轉。",
+                text: "「當三道封印的齒輪契合，沉睡千年的時空大門終於甦醒。\n你所歷經的千歲朝代、你所寫下的字字珠璣，並非只是試煉的解答……而是引領行者穿越迷霧的晨宿。」"
+            },
+            {
+                sceneNum: 2,
+                title: "第 2 幕：拂曉山巔，收刃歸鞘",
+                imgSrc: "scene2.png",
+                icon: "⚔️",
+                fbTitle: "第 2 幕：拂曉山巔，收刃歸鞘",
+                fbSub: "身穿童軍制服的少年/少女冒險者站在雲海繚繞的高山之巔，初升的朝陽把山巒染成玫瑰金與青藍交織的色彩。冒險者背著行囊，輕輕將閃爍著微光的勇者之劍收回鞘中，腳邊放著已被馴服、溫順趴臥的怪獸小精靈。",
+                text: "「真正的勇者，從來不在於征服了多少巨獸，而是學會在風暴與刀鋒之前，守護心中那份溫柔與清明。\n試煉已過，晨曦正好；手中有劍，心中有光。」"
+            },
+            {
+                sceneNum: 3,
+                title: "第 3 幕：墨香微風，古今對話",
+                imgSrc: "scene3.png",
+                icon: "📜",
+                fbTitle: "第 3 幕：墨香微風，古今對話",
+                fbSub: "一陣帶有淡淡墨香與桂花香的微風吹過山巔，虛空中浮現出古代聖賢與詩人的金色半透明剪影，他們微笑著向年輕的童軍冒險者微微頷首致意，隨後化作滿天金色的竹簡光瓣，飄向無垠的天際。",
+                text: "「先賢的筆墨化作了風，千年的歲月凝成了路。\n那些曾讓你苦苦思索的詩詞與朝代，如今皆已融入你的血脈，成為你邁向未知世界最堅實的底氣。」"
+            },
+            {
+                sceneNum: 4,
+                title: "第 4 幕：極目遠眺，未完的旅程",
+                imgSrc: "scene4.png",
+                icon: "🌄",
+                fbTitle: "第 4 幕：極目遠眺，未完的旅程",
+                fbSub: "畫面拉遠，呈現極致開闊的壯麗俯瞰視角。晨光灑落整片奇幻大陸，遠方還有更遼闊的海洋、浮島與未知的遺跡在等待。童軍少年調整好身上的背包，拿著地圖與羅盤，邁開自信的步伐朝著地平線走去，留下一串堅定的腳印。",
+                text: "「一場冒險的終點，往往是下一段史詩的序章。\n去吧，行者！帶上你的勇氣與智慧，世界正等著你寫下屬於自己的傳說。」"
+            }
+        ];
+
+        let currentSceneIndex = 0;
+        let isTyping = false;
+        let typewriterTimer = null;
+
+        function showEndingStory() {
+            currentSceneIndex = 0;
+            const endingScreen = document.getElementById('screen-ending-story');
+            endingScreen.classList.add('active');
+            renderEndingScene();
+        }
+
+        function renderEndingScene() {
+            const scene = ENDING_SCENES[currentSceneIndex];
+            document.getElementById('ending-stage-indicator').textContent = `第 ${scene.sceneNum} / 4 幕`;
+
+            const imgEl = document.getElementById('ending-visual-img');
+            const fallbackEl = document.getElementById('ending-visual-fallback');
+            const containerEl = document.getElementById('ending-visual-container');
+
+            containerEl.classList.remove('zoom-active');
+            void containerEl.offsetWidth; // 重新觸發 CSS 動畫
+            containerEl.classList.add('zoom-active');
+
+            // 檢查插圖是否存在，沒有或載入錯誤時顯示精美 fallback 動態視覺
+            imgEl.onload = () => {
+                imgEl.style.display = 'block';
+                fallbackEl.style.display = 'none';
+            };
+            imgEl.onerror = () => {
+                imgEl.style.display = 'none';
+                fallbackEl.style.display = 'flex';
+                document.getElementById('fb-icon').textContent = scene.icon;
+                document.getElementById('fb-title').textContent = scene.fbTitle;
+                document.getElementById('fb-sub').textContent = scene.fbSub;
+            };
+            imgEl.src = scene.imgSrc;
+
+            // 打字機特效顯示台詞
+            const textEl = document.getElementById('ending-dialog-text');
+            const hintEl = document.getElementById('ending-next-hint');
+            textEl.textContent = "";
+            
+            if (currentSceneIndex === 3) {
+                hintEl.textContent = "（※ 點擊此處完成終章，檢驗你的榮耀冒險成果 ➔）";
+            } else {
+                hintEl.textContent = "點擊畫面任意處繼續 ➔";
+            }
+
+            if (typewriterTimer) clearInterval(typewriterTimer);
+            isTyping = true;
+            let charIdx = 0;
+            typewriterTimer = setInterval(() => {
+                if (charIdx < scene.text.length) {
+                    textEl.textContent += scene.text.charAt(charIdx);
+                    charIdx++;
+                } else {
+                    clearInterval(typewriterTimer);
+                    isTyping = false;
+                }
+            }, 35);
+        }
+
+        function handleEndingClick() {
+            sound.click();
+            const scene = ENDING_SCENES[currentSceneIndex];
+            const textEl = document.getElementById('ending-dialog-text');
+
+            // 如果打字機還在打字，點擊一下直接顯示全句
+            if (isTyping) {
+                if (typewriterTimer) clearInterval(typewriterTimer);
+                textEl.textContent = scene.text;
+                isTyping = false;
+                return;
+            }
+
+            // 如果已經打完，切換下一幕或進入最終統計畫面
+            if (currentSceneIndex < ENDING_SCENES.length - 1) {
+                currentSceneIndex++;
+                renderEndingScene();
+            } else {
+                // 第 4 幕最後一幕按完，淡出過場劇情並揭曉通關統計畫面
+                const endingScreen = document.getElementById('screen-ending-story');
+                endingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    endingScreen.classList.remove('active');
+                    endingScreen.style.opacity = '1';
+                    showVictoryScreen();
+                }, 500);
+            }
         }
     </script>
 </body>
